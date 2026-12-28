@@ -204,6 +204,7 @@ pub enum ExprKind {
 		target: Box<Expr>,
 		field: Ident,
 	},
+	Block(Block),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -463,6 +464,9 @@ fn write_expr(out: &mut String, expr: &Expr) {
 			out.push_str("(field ");
 			write_expr(out, target);
 			let _ = write!(out, " {})", field.name);
+		}
+		ExprKind::Block(block) => {
+			write_block(out, block);
 		}
 	}
 }
