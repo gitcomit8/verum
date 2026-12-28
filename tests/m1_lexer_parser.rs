@@ -48,6 +48,35 @@ fn parse_canonical_clamp_vr() {
 		"buf)))",
 	);
 	assert_eq!(program.to_sexpr(), expected_sexpr);
+
+	// Verify AST structure directly:
+	// 1. Contracts attached to FnDecl and WhileStmt
+	// 2. Unexpanded MacroCall node inside while body
+	// 3. Implicit tail return `buf` on FnDecl.body.tail (not Stmt::Expr)
+	let verum::ast::Item::Fn(func) = &program.items[1] else {
+		panic!("expected Fn item");
+	};
+	assert_eq!(func.contracts.len(), 3);
+	assert_eq!(func.contracts[0].kind, verum::ast::ContractKind::Requires);
+	assert_eq!(func.contracts[1].kind, verum::ast::ContractKind::Requires);
+	assert_eq!(func.contracts[2].kind, verum::ast::ContractKind::Ensures);
+
+	let verum::ast::Stmt::While(while_stmt) = &func.body.stmts[3] else {
+		panic!("expected While statement");
+	};
+	assert_eq!(while_stmt.invariants.len(), 1);
+
+	let verum::ast::Stmt::Assign(assign) = &while_stmt.body.stmts[0] else {
+		panic!("expected Assign statement");
+	};
+	assert!(matches!(
+		&assign.value.kind,
+		verum::ast::ExprKind::MacroCall { name, args }
+			if name.name == "max_of" && args.len() == 2
+	));
+
+	let tail = func.body.tail.as_deref().expect("expected tail expression");
+	assert!(matches!(&tail.kind, verum::ast::ExprKind::Var(v) if v == "buf"));
 }
 
 #[test]
