@@ -156,13 +156,16 @@ impl Expr {
 
 	/// Returns true if this expression is a valid assignment target (lvalue).
 	pub fn is_lvalue(&self) -> bool {
-		match &self.kind {
-			ExprKind::Var(_) | ExprKind::Index { .. } | ExprKind::Field { .. } => true,
-			ExprKind::Unary {
-				op: UnaryOp::Deref, ..
-			} => true,
-			_ => false,
-		}
+		matches!(
+			&self.kind,
+			ExprKind::Var(_)
+				| ExprKind::Index { .. }
+				| ExprKind::Field { .. }
+				| ExprKind::Unary {
+					op: UnaryOp::Deref,
+					..
+				}
+		)
 	}
 }
 
